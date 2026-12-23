@@ -3,16 +3,15 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>Neon Gunner 2D v1.1</title>
+<title>Neon Gunner 2D v1.1.1</title>
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
   html, body {
     margin: 0; padding: 0; width: 100%; height: 100%;
     overflow: hidden; background: #070b14; color: #e6f1ff;
     font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-    touch-action: none;
   }
-  canvas { display: block; width: 100%; height: 100%; }
+  canvas { display: block; width: 100%; height: 100%; touch-action: none; }
   #hud {
     position: fixed; inset: 0; pointer-events: none;
     display: flex; flex-direction: column; justify-content: space-between;
@@ -117,7 +116,7 @@
 
 <div class="modal" id="overlay">
   <div class="card">
-    <h1 id="ovTitle">NEON GUNNER 2D <span style="font-size:13px;color:#facc15;">v1.1</span></h1>
+    <h1 id="ovTitle">NEON GUNNER 2D <span style="font-size:13px;color:#facc15;">v1.1.1</span></h1>
     <p id="ovSub">Left drag to move • Level-up cards • Boss every 5 waves • Coins saved</p>
     <button class="play-btn" id="startBtn">START MISSION</button>
   </div>
@@ -289,10 +288,17 @@
   }
   dashBtn.addEventListener('click', doDash);
 
-  startBtn.addEventListener('click', () => {
+  let startTriggered = false;
+  function startGame(e) {
+    if (e) e.preventDefault();
+    if (startTriggered) return;
+    startTriggered = true;
     overlay.style.display = 'none';
     resetGame();
-  });
+    setTimeout(() => { startTriggered = false; }, 250);
+  }
+  startBtn.addEventListener('click', startGame);
+  startBtn.addEventListener('pointerdown', startGame);
 
   function openUpgradeModal() {
     state.pausedForUpg = true;
@@ -303,7 +309,8 @@
       const btn = document.createElement('button');
       btn.className = 'upg-btn';
       btn.innerHTML = `<strong>${u.title}</strong><span>${u.desc}</span>`;
-      btn.onclick = () => {
+      const applyUpgrade = (e) => {
+        if (e) e.preventDefault();
         if (u.id === 'double') state.mods.extraPellets += 1;
         if (u.id === 'reload') state.mods.rateMult *= 0.8;
         if (u.id === 'shield') state.mods.shield = true;
@@ -317,6 +324,8 @@
         state.pausedForUpg = false;
         playTone(680, 0.14, 'triangle', 0.07);
       };
+      btn.addEventListener('click', applyUpgrade);
+      btn.addEventListener('pointerdown', applyUpgrade);
       upgList.appendChild(btn);
     }
     upgModal.style.display = 'flex';
@@ -441,12 +450,4 @@
       const b = state.bullets[i];
       b.x += b.vx * dt; b.y += b.vy * dt; b.life -= dt;
       if (b.life <= 0 || b.x < 0 || b.x > W || b.y < 0 || b.y > H) { state.bullets.splice(i, 1); continue; }
-      let hit = false;
-      for (let j = state.enemies.length - 1; j >= 0; j--) {
-        const e = state.enemies[j];
-        if (Math.hypot(b.x - e.x, b.y - e.y) < e.r + 4) {
-          e.hp -= b.dmg; hit = true; burst(b.x, b.y, b.color, 3);
-          if (e.type === 'boss') bossFill.style.width = `${Math.max(0, (e.hp / e.maxHp) * 100)}%`;
-          if (e.hp <= 0) {
-            state.kills++;
-            const isBoss
+      let 
